@@ -944,9 +944,14 @@ try {
     }
 
 loadExpenses();
+} catch (e) {
+    console.error(e);
+    alert("Could not load net worth data.");
+}
+}
 let goals = [];
 
-function addGoal(){
+function addGoal() {
 
 const name =
 document.getElementById("goalName").value.trim();
@@ -973,7 +978,7 @@ document.getElementById("goalTarget").value="";
 renderGoals();
 }
 
-function addSavings(index){
+function addSavings(index) {
 
 const amount =
 parseFloat(
@@ -992,14 +997,14 @@ goals[index].saved += amount;
 renderGoals();
 }
 
-function deleteGoal(index){
+function deleteGoal(index) {
 
 goals.splice(index,1);
 
 renderGoals();
 }
 
-function renderGoals(){
+function renderGoals() {
 
 const container =
 document.getElementById(
@@ -1095,6 +1100,7 @@ Add Savings
 </div>
 `;
 });
+}
 
 // Update loadNetWorth when navigating to the page
 const originalShowPage = showPage;
