@@ -1,15 +1,26 @@
 // Scroll to Top visibility toggle
-document.querySelector('.main').addEventListener('scroll', function() {
-const btn = document.getElementById('scrollTopBtn');
-if (this.scrollTop > 300) {
-btn.style.display = 'flex';
-} else {
-btn.style.display = 'none';
+const mainContainer = document.querySelector('.main');
+
+if (mainContainer) {
+    mainContainer.addEventListener('scroll', function() {
+        const btn = document.getElementById('scrollTopBtn');
+
+        if (this.scrollTop > 300) {
+            btn.style.display = 'flex';
+        } else {
+            btn.style.display = 'none';
+        }
+    });
 }
-});
 
 window.addEventListener("DOMContentLoaded", () => {
     initPortfolioChart();
+
+    document.querySelectorAll('.nav-item').forEach(el => {
+        el.addEventListener('click', function (e) {
+            showPage(this.dataset.page, e);
+        });
+    });
 
     const overlay = document.querySelector('.menu-overlay');
     if (overlay) {
@@ -27,6 +38,8 @@ window.addEventListener("DOMContentLoaded", () => {
         document.body.classList.add("light-theme");
         btn.innerHTML = "🌙 Dark Mode";
     }
+
+    updateSIP();
 });
 
 /* ══════════════════════════════════════════════
@@ -77,15 +90,8 @@ function showPage(name, e) {
     document.querySelectorAll('.page')
         .forEach(p => p.classList.remove('active'));
 
-    document.querySelectorAll('.nav-item')
-        .forEach(n => n.classList.remove('active'));
-
     const targetPage = document.getElementById(name);
     if (targetPage) targetPage.classList.add('active');
-
-    document
-        .querySelector(`.nav-item[data-page="${name}"]`)
-        ?.classList.add('active');
 
     // Automatically close drawer menu on mobile
     const sidebar = document.querySelector('.sidebar');
@@ -105,163 +111,162 @@ function showPage(name, e) {
 DASHBOARD CHAT
 ══════════════════════════════════════════════ */
 document.querySelectorAll('.nav-item').forEach(el => {
-el.addEventListener('click', function (e) {
-    showPage(this.dataset.page, e);
+    el.addEventListener('click', function (e) {
+        showPage(this.dataset.page, e);
+    });
 });
-});
-
 
 /* ══════════════════════════════════════════════
     HELPERS
 ══════════════════════════════════════════════ */
 function setLoading(btnId, loading) {
-const btn = document.getElementById(btnId);
-if (!btn) return;
-btn.disabled = loading;
-btn.innerHTML = loading ? '<span class="spinner"></span>' : btn.dataset.label || btn.innerHTML;
-if (!btn.dataset.label && !loading) return;
-if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
-if (!loading) btn.innerHTML = btn.dataset.label;
+    const btn = document.getElementById(btnId);
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.innerHTML = loading ? '<span class="spinner"></span>' : btn.dataset.label || btn.innerHTML;
+    if (!btn.dataset.label && !loading) return;
+    if (!btn.dataset.label) btn.dataset.label = btn.innerHTML;
+    if (!loading) btn.innerHTML = btn.dataset.label;
 }
 
 function showResult(id, html) {
-const el = document.getElementById(id);
-el.innerHTML = html;
-el.classList.add('visible');
+    const el = document.getElementById(id);
+    el.innerHTML = html;
+    el.classList.add('visible');
 }
 
 async function apiFetch(url, body, isForm = false) {
-const opts = { method: 'POST' };
-if (isForm) {
-    opts.body = body;
-} else {
-    opts.headers = { 'Content-Type': 'application/json' };
-    opts.body = JSON.stringify(body);
-}
-const res = await fetch(url, opts);
-return res.json();
+    const opts = { method: 'POST' };
+    if (isForm) {
+        opts.body = body;
+    } else {
+        opts.headers = { 'Content-Type': 'application/json' };
+        opts.body = JSON.stringify(body);
+    }
+    const res = await fetch(url, opts);
+    return res.json();
 }
 
 function fmtNum(n) {
-return new Intl.NumberFormat('en-IN').format(Math.round(n));
+    return new Intl.NumberFormat('en-IN').format(Math.round(n));
 }
 
 /* ══════════════════════════════════════════════
     DASHBOARD CHAT
 ══════════════════════════════════════════════ */
 function appendMsg(boxId, role, text) {
-const box = document.getElementById(boxId);
-const dashWelcome = document.getElementById('chatWelcome');
-const chatWelcome = document.getElementById('chatPageWelcome');
-if (dashWelcome && !dashWelcome.classList.contains('hidden')) {
-    dashWelcome.classList.add('hidden');
-}
-if (chatWelcome && !chatWelcome.classList.contains('hidden')) {
-    chatWelcome.classList.add('hidden');
-}
-const d = document.createElement('div');
-d.className = `msg ${role}`;
-d.innerHTML = `<div class="sender">${role === 'user' ? 'You' : 'AI Advisor'}</div>${text}`;
-box.appendChild(d);
-box.scrollTop = box.scrollHeight;
+    const box = document.getElementById(boxId);
+    const dashWelcome = document.getElementById('chatWelcome');
+    const chatWelcome = document.getElementById('chatPageWelcome');
+    if (dashWelcome && !dashWelcome.classList.contains('hidden')) {
+        dashWelcome.classList.add('hidden');
+    }
+    if (chatWelcome && !chatWelcome.classList.contains('hidden')) {
+        chatWelcome.classList.add('hidden');
+    }
+    const d = document.createElement('div');
+    d.className = `msg ${role}`;
+    d.innerHTML = `<div class="sender">${role === 'user' ? 'You' : 'AI Advisor'}</div>${text}`;
+    box.appendChild(d);
+    box.scrollTop = box.scrollHeight;
 }
 
 async function dashSend() {
-const inp = document.getElementById('dashMsg');
-const msg = inp.value.trim();
-if (!msg) return;
-inp.value = '';
-appendMsg('dashChat', 'user', msg);
-setLoading('dashBtn', true);
-try {
-    const data = await apiFetch('/chat', { message: msg });
-    appendMsg('dashChat', 'bot', data.reply || data.error || 'No response');
-} catch (e) {
-    appendMsg('dashChat', 'bot', '⚠ Could not reach server. Is Flask running?');
-}
-setLoading('dashBtn', false);
+    const inp = document.getElementById('dashMsg');
+    const msg = inp.value.trim();
+    if (!msg) return;
+    inp.value = '';
+    appendMsg('dashChat', 'user', msg);
+    setLoading('dashBtn', true);
+    try {
+        const data = await apiFetch('/chat', { message: msg });
+        appendMsg('dashChat', 'bot', data.reply || data.error || 'No response');
+    } catch (e) {
+        appendMsg('dashChat', 'bot', '⚠ Could not reach server. Is Flask running?');
+    }
+    setLoading('dashBtn', false);
 }
 
 function dashQuick(text) {
-document.getElementById('dashMsg').value = text;
-dashSend();
+    document.getElementById('dashMsg').value = text;
+    dashSend();
 }
 
 /* ══════════════════════════════════════════════
     FULL CHAT PAGE
 ══════════════════════════════════════════════ */
 async function chatSend() {
-const inp = document.getElementById('chatInput');
-const msg = inp.value.trim();
-if (!msg) return;
-inp.value = '';
-appendMsg('chatMessages', 'user', msg);
-setLoading('chatBtn', true);
-try {
-    const data = await apiFetch('/chat', { message: msg });
-    appendMsg('chatMessages', 'bot', data.reply || data.error);
-} catch (e) {
-    appendMsg('chatMessages', 'bot', '⚠ Could not reach server.');
-}
-setLoading('chatBtn', false);
+    const inp = document.getElementById('chatInput');
+    const msg = inp.value.trim();
+    if (!msg) return;
+    inp.value = '';
+    appendMsg('chatMessages', 'user', msg);
+    setLoading('chatBtn', true);
+    try {
+        const data = await apiFetch('/chat', { message: msg });
+        appendMsg('chatMessages', 'bot', data.reply || data.error);
+    } catch (e) {
+        appendMsg('chatMessages', 'bot', '⚠ Could not reach server.');
+    }
+    setLoading('chatBtn', false);
 }
 
 function chatQuick(text) {
-document.getElementById('chatInput').value = text;
-chatSend();
+    document.getElementById('chatInput').value = text;
+    chatSend();
 }
 
 /* ══════════════════════════════════════════════
     MONEY SCORE → POST /money-score
 ══════════════════════════════════════════════ */
 async function calcScore() {
-const income = document.getElementById('s_income').value;
-const expenses = document.getElementById('s_expenses').value;
-const savings = document.getElementById('s_savings').value;
-const invest = document.getElementById('s_invest').value;
-const debt = document.getElementById('s_debt').value;
-const emergency = document.getElementById('s_emergency').value;
+    const income = document.getElementById('s_income').value;
+    const expenses = document.getElementById('s_expenses').value;
+    const savings = document.getElementById('s_savings').value;
+    const invest = document.getElementById('s_invest').value;
+    const debt = document.getElementById('s_debt').value;
+    const emergency = document.getElementById('s_emergency').value;
 
-if (!income || !expenses || !savings || !invest || !debt || !emergency) {
-    showResult('scoreResult', '⚠ Please fill in all fields.');
-    return;
-}
+    if (!income || !expenses || !savings || !invest || !debt || !emergency) {
+        showResult('scoreResult', '⚠ Please fill in all fields.');
+        return;
+    }
 
-setLoading('scoreBtn', true);
-try {
-    const data = await apiFetch('/money-score', {
-    income: parseFloat(income),
-    expenses: parseFloat(expenses),
-    savings: parseFloat(savings),
-    investments: parseFloat(invest),
-    debt: parseFloat(debt),
-    emergency: parseFloat(emergency)
-    });
+    setLoading('scoreBtn', true);
+    try {
+        const data = await apiFetch('/money-score', {
+        income: parseFloat(income),
+        expenses: parseFloat(expenses),
+        savings: parseFloat(savings),
+        investments: parseFloat(invest),
+        debt: parseFloat(debt),
+        emergency: parseFloat(emergency)
+        });
 
-    if (data.error) {
-    showResult('scoreResult', `⚠ ${data.error}`);
-    } else {
-    const color = data.score >= 80 ? '#2ecc8a' : data.score >= 60 ? '#d4a843' : '#e05252';
-    const circumference = 2 * Math.PI * 54;
-    const offset = circumference - (data.score / 100) * circumference;
-    showResult('scoreResult', `
-<div style="text-align:center;margin-bottom:10px">
-<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px">Your Money Score</div>
-<div class="score-container">
-<svg class="score-circle-svg">
-<circle class="score-circle-bg" cx="65" cy="65" r="54" />
-<circle class="score-circle-bar" cx="65" cy="65" r="54" 
-    stroke="${color}" 
-    stroke-dasharray="${circumference}" 
-    stroke-dashoffset="${offset}" />
-</svg>
-<div class="score-text-overlay">
-<div style="font-family:'Outfit',sans-serif;font-size:42px;font-weight:800;color:${color}">${data.score}</div>
-<div style="font-size:11px;font-weight:600;color:var(--text);margin-top:-2px">${data.status}</div>
-</div>
-</div>
-</div>
-`);
+        if (data.error) {
+        showResult('scoreResult', `⚠ ${data.error}`);
+        } else {
+        const color = data.score >= 80 ? '#2ecc8a' : data.score >= 60 ? '#d4a843' : '#e05252';
+        const circumference = 2 * Math.PI * 54;
+        const offset = circumference - (data.score / 100) * circumference;
+        showResult('scoreResult', `
+    <div style="text-align:center;margin-bottom:10px">
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:12px">Your Money Score</div>
+    <div class="score-container">
+    <svg class="score-circle-svg">
+    <circle class="score-circle-bg" cx="65" cy="65" r="54" />
+    <circle class="score-circle-bar" cx="65" cy="65" r="54" 
+        stroke="${color}" 
+        stroke-dasharray="${circumference}" 
+        stroke-dashoffset="${offset}" />
+    </svg>
+    <div class="score-text-overlay">
+    <div style="font-family:'Outfit',sans-serif;font-size:42px;font-weight:800;color:${color}">${data.score}</div>
+    <div style="font-size:11px;font-weight:600;color:var(--text);margin-top:-2px">${data.status}</div>
+    </div>
+    </div>
+    </div>
+    `);
 
     // Compute sub-scores locally for visual rendering
     const savingsRateVal = parseFloat(savings) / parseFloat(income);
@@ -312,45 +317,45 @@ try {
         }
     });
     }
-} catch (e) {
-    showResult('scoreResult', '⚠ Could not reach server.');
-}
-setLoading('scoreBtn', false);
+    } catch (e) {
+        showResult('scoreResult', '⚠ Could not reach server.');
+    }
+    setLoading('scoreBtn', false);
 }
 
 /* ══════════════════════════════════════════════
     SIP → POST /sip
 ══════════════════════════════════════════════ */
 async function calcSIP() {
-const monthly = document.getElementById('sip_monthly').value;
-const rate = document.getElementById('sip_rate').value;
-const years = document.getElementById('sip_years').value;
+    const monthly = document.getElementById('sip_monthly').value;
+    const rate = document.getElementById('sip_rate').value;
+    const years = document.getElementById('sip_years').value;
 
-if (!monthly || !rate || !years) {
-    showResult('sipResult', '⚠ Please fill all fields.');
-    return;
-}
+    if (!monthly || !rate || !years) {
+        showResult('sipResult', '⚠ Please fill all fields.');
+        return;
+    }
 
-setLoading('sipBtn', true);
-try {
-    const data = await apiFetch('/sip', {
-    monthly: parseFloat(monthly),
-    rate: parseFloat(rate),
-    years: parseInt(years)
-    });
+    setLoading('sipBtn', true);
+    try {
+        const data = await apiFetch('/sip', {
+        monthly: parseFloat(monthly),
+        rate: parseFloat(rate),
+        years: parseInt(years)
+        });
 
-    if (data.error) {
-    showResult('sipResult', `⚠ ${data.error}`);
-    } else {
-    const fv = data.future_value;
-    showResult('sipResult', `
-<div style="font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em">Estimated Future Value</div>
-<div class="result-big">₹${fmtNum(fv)}</div>
-<div style="font-size:12px;color:var(--muted);margin-top:6px">
-Invested: ₹${fmtNum(monthly * years * 12)} &nbsp;·&nbsp; 
-Gains: ₹${fmtNum(fv - monthly * years * 12)}
-</div>
-`);
+        if (data.error) {
+        showResult('sipResult', `⚠ ${data.error}`);
+        } else {
+        const fv = data.future_value;
+        showResult('sipResult', `
+    <div style="font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.06em">Estimated Future Value</div>
+    <div class="result-big">₹${fmtNum(fv)}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:6px">
+    Invested: ₹${fmtNum(monthly * years * 12)} &nbsp;·&nbsp; 
+    Gains: ₹${fmtNum(fv - monthly * years * 12)}
+    </div>
+    `);
 
     // Compute compounding points
     const monthlyFloat = parseFloat(monthly);
@@ -421,49 +426,50 @@ Gains: ₹${fmtNum(fv - monthly * years * 12)}
         }
     });
     }
-} catch (e) {
-    showResult('sipResult', '⚠ Could not reach server.');
-}
-setLoading('sipBtn', false);
+    } catch (e) {
+        showResult('sipResult', '⚠ Could not reach server.');
+    }
+    setLoading('sipBtn', false);
 }
 
 /* ══════════════════════════════════════════════
     STOCK → POST /portfolio
 ══════════════════════════════════════════════ */
 async function checkStock() {
-const sym = document.getElementById('stockSym').value.trim();
-if (!sym) { showResult('stockResult', '⚠ Enter a stock symbol.'); return; }
+    const sym = document.getElementById('stockSym').value.trim();
+    if (!sym) { showResult('stockResult', '⚠ Enter a stock symbol.'); return; }
 
-setLoading('stockBtn', true);
-try {
-    const data = await apiFetch('/portfolio', { stock: sym });
+    setLoading('stockBtn', true);
+    try {
+        const data = await apiFetch('/portfolio', { stock: sym });
 
-    if (data.error) {
-    showResult('stockResult', `⚠ ${data.error}`);
-    } else {
-    // Display Stock details table
-    const metrics = data.metrics || {};
-    const pe = metrics.pe_ratio !== "N/A" && metrics.pe_ratio !== null ? parseFloat(metrics.pe_ratio).toFixed(1) : "N/A";
-    let cap = metrics.market_cap;
-    if (cap && cap !== "N/A") {
-        if (cap >= 1e12) cap = (cap / 1e12).toFixed(2) + "T";
-        else if (cap >= 1e9) cap = (cap / 1e9).toFixed(2) + "B";
-        else if (cap >= 1e7) cap = (cap / 1e7).toFixed(2) + "Cr";
-        else if (cap >= 1e5) cap = (cap / 1e5).toFixed(2) + "L";
-    } else {
-        cap = "N/A";
-    }
+        if (data.error) {
+        showResult('stockResult', `⚠ ${data.error}`);
+        } else {
+        // Display Stock details table
+        const metrics = data.metrics || {};
+        const pe = metrics.pe_ratio !== "N/A" && metrics.pe_ratio !== null ? parseFloat(metrics.pe_ratio).toFixed(1) : "N/A";
+        let cap = metrics.market_cap;
+        if (cap && cap !== "N/A") {
+            if (cap >= 1e12) cap = (cap / 1e12).toFixed(2) + "T";
+            else if (cap >= 1e9) cap = (cap / 1e9).toFixed(2) + "B";
+            else if (cap >= 1e7) cap = (cap / 1e7).toFixed(2) + "Cr";
+            else if (cap >= 1e5) cap = (cap / 1e5).toFixed(2) + "L";
+        } else {
+            cap = "N/A";
+        }
 
-    let html = `
-<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">${data.symbol} — Last Price</div>
-<div class="result-big">₹${fmtNum(data.price)}</div>
-<div style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; border-top: 1px solid var(--border); padding-top: 10px;">
-<div style="display:flex; justify-content:space-between"><span>52W High</span><strong>₹${metrics.high_52w !== "N/A" && metrics.high_52w !== null ? fmtNum(metrics.high_52w) : "N/A"}</strong></div>
-<div style="display:flex; justify-content:space-between"><span>52W Low</span><strong>₹${metrics.low_52w !== "N/A" && metrics.low_52w !== null ? fmtNum(metrics.low_52w) : "N/A"}</strong></div>
-<div style="display:flex; justify-content:space-between"><span>Market Cap</span><strong>${cap}</strong></div>
-<div style="display:flex; justify-content:space-between"><span>P/E Ratio</span><strong>${pe}</strong></div>
-</div>
-`;
+        let html = `
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">${data.symbol} — Last Price</div>
+    <div class="result-big">₹${fmtNum(data.price)}</div>
+    <div style="margin-top: 14px; display: flex; flex-direction: column; gap: 6px; font-size: 12px; border-top: 1px solid var(--border); padding-top: 10px;">
+    <div style="display:flex; justify-content:space-between"><span>52W High</span><strong>₹${metrics.high_52w !== "N/A" && metrics.high_52w !== null ? fmtNum(metrics.high_52w) : "N/A"}</strong></div>
+    <div style="display:flex; justify-content:space-between"><span>52W Low</span><strong>₹${metrics.low_52w !== "N/A" && metrics.low_52w !== null ? fmtNum(metrics.low_52w) : "N/A"}</strong></div>
+    <div style="display:flex; justify-content:space-between"><span>Market Cap</span><strong>${cap}</strong></div>
+    <div style="display:flex; justify-content:space-between"><span>P/E Ratio</span><strong>${pe}</strong></div>
+    </div>
+    `;
+
     showResult('stockResult', html);
 
     // Draw Stock history chart
@@ -509,247 +515,252 @@ try {
         }
     });
     }
-} catch (e) {
-    showResult('stockResult', '⚠ Could not reach server.');
-}
-setLoading('stockBtn', false);
+    } catch (e) {
+        showResult('stockResult', '⚠ Could not reach server.');
+    }
+    setLoading('stockBtn', false);
 }
 
 /* ══════════════════════════════════════════════
     TAX → POST /tax
 ══════════════════════════════════════════════ */
 async function calcTax() {
-const income = document.getElementById('taxIncome').value;
-if (!income) { showResult('taxResult', '⚠ Enter your annual income.'); return; }
+    const income = document.getElementById('taxIncome').value;
+    if (!income) { showResult('taxResult', '⚠ Enter your annual income.'); return; }
 
-setLoading('taxBtn', true);
-try {
-    const data = await apiFetch('/tax', { income: parseFloat(income) });
+    setLoading('taxBtn', true);
+    try {
+        const data = await apiFetch('/tax', { income: parseFloat(income) });
 
-    if (data.error) {
-    showResult('taxResult', `⚠ ${data.error}`);
-    } else {
-    const taxRes = data.tax;
-    document.getElementById('taxComparisonCard').style.display = 'block';
+        if (data.error) {
+        showResult('taxResult', `⚠ ${data.error}`);
+        } else {
+        const taxRes = data.tax;
+        document.getElementById('taxComparisonCard').style.display = 'block';
 
-    let tableHtml = `
-<table style="width:100%; border-collapse:collapse; font-size:13px; text-align:left; color:var(--text);">
-<thead>
-<tr style="border-bottom:1px solid var(--border); color:var(--muted); font-size:11px; text-transform:uppercase;">
-<th style="padding:10px 0;">Particulars</th>
-<th style="padding:10px 0;">Old Regime</th>
-<th style="padding:10px 0; color:var(--gold);">New Regime</th>
-</tr>
-</thead>
-<tbody>
-<tr style="border-bottom:1px solid var(--border);">
-<td style="padding:10px 0;">Gross Income</td>
-<td style="padding:10px 0;">₹${fmtNum(taxRes.gross_income)}</td>
-<td style="padding:10px 0; color:var(--gold);">₹${fmtNum(taxRes.gross_income)}</td>
-</tr>
-<tr style="border-bottom:1px solid var(--border);">
-<td style="padding:10px 0;">Std Deduction</td>
-<td style="padding:10px 0;">-₹${fmtNum(taxRes.old_regime.standard_deduction)}</td>
-<td style="padding:10px 0; color:var(--gold);">-₹${fmtNum(taxRes.new_regime.standard_deduction)}</td>
-</tr>
-<tr style="border-bottom:1px solid var(--border);">
-<td style="padding:10px 0;">Taxable Income</td>
-<td style="padding:10px 0;">₹${fmtNum(taxRes.old_regime.taxable_income)}</td>
-<td style="padding:10px 0; color:var(--gold);">₹${fmtNum(taxRes.new_regime.taxable_income)}</td>
-</tr>
-<tr style="border-bottom:1px solid var(--border);">
-<td style="padding:10px 0;">Base Tax</td>
-<td style="padding:10px 0;">₹${fmtNum(taxRes.old_regime.base_tax)}</td>
-<td style="padding:10px 0; color:var(--gold);">₹${fmtNum(taxRes.new_regime.base_tax)}</td>
-</tr>
-<tr style="border-bottom:1px solid var(--border);">
-<td style="padding:10px 0;">Cess (4%)</td>
-<td style="padding:10px 0;">₹${fmtNum(taxRes.old_regime.cess)}</td>
-<td style="padding:10px 0; color:var(--gold);">₹${fmtNum(taxRes.new_regime.cess)}</td>
-</tr>
-<tr style="font-weight:700; font-size:15px; border-bottom:2px solid var(--border);">
-<td style="padding:12px 0;">Total Tax</td>
-<td style="padding:12px 0;">₹${fmtNum(taxRes.old_regime.total_tax)}</td>
-<td style="padding:12px 0; color:#2ecc8a;">₹${fmtNum(taxRes.new_regime.total_tax)}</td>
-</tr>
-</tbody>
-</table>
+        let tableHtml = `
+    <table style="width:100%; border-collapse:collapse; font-size:13px; text-align:left; color:var(--text);">
+    <thead>
+    <tr style="border-bottom:1px solid var(--border); color:var(--muted); font-size:11px; text-transform:uppercase;">
+    <th style="padding:10px 0;">Particulars</th>
+    <th style="padding:10px 0;">Old Regime</th>
+    <th style="padding:10px 0; color:var(--gold);">New Regime</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr style="border-bottom:1px solid var(--border);">
+    <td style="padding:10px 0;">Gross Income</td>
+    <td style="padding:10px 0;">₹${fmtNum(taxRes.gross_income)}</td>
+    <td style="padding:10px 0; color:var(--gold);">₹${fmtNum(taxRes.gross_income)}</td>
+    </tr>
+    <tr style="border-bottom:1px solid var(--border);">
+    <td style="padding:10px 0;">Std Deduction</td>
+    <td style="padding:10px 0;">-₹${fmtNum(taxRes.old_regime.standard_deduction)}</td>
+    <td style="padding:10px 0; color:var(--gold);">-₹${fmtNum(taxRes.new_regime.standard_deduction)}</td>
+    </tr>
+    <tr style="border-bottom:1px solid var(--border);">
+    <td style="padding:10px 0;">Taxable Income</td>
+    <td style="padding:10px 0;">₹${fmtNum(taxRes.old_regime.taxable_income)}</td>
+    <td style="padding:10px 0; color:var(--gold);">₹${fmtNum(taxRes.new_regime.taxable_income)}</td>
+    </tr>
+    <tr style="border-bottom:1px solid var(--border);">
+    <td style="padding:10px 0;">Base Tax</td>
+    <td style="padding:10px 0;">₹${fmtNum(taxRes.old_regime.base_tax)}</td>
+    <td style="padding:10px 0; color:var(--gold);">₹${fmtNum(taxRes.new_regime.base_tax)}</td>
+    </tr>
+    <tr style="border-bottom:1px solid var(--border);">
+    <td style="padding:10px 0;">Cess (4%)</td>
+    <td style="padding:10px 0;">₹${fmtNum(taxRes.old_regime.cess)}</td>
+    <td style="padding:10px 0; color:var(--gold);">₹${fmtNum(taxRes.new_regime.cess)}</td>
+    </tr>
+    <tr style="font-weight:700; font-size:15px; border-bottom:2px solid var(--border);">
+    <td style="padding:12px 0;">Total Tax</td>
+    <td style="padding:12px 0;">₹${fmtNum(taxRes.old_regime.total_tax)}</td>
+    <td style="padding:12px 0; color:#2ecc8a;">₹${fmtNum(taxRes.new_regime.total_tax)}</td>
+    </tr>
+    </tbody>
+    </table>
 
-<div style="margin-top:16px; padding:12px 14px; background:rgba(46,204,138,0.08); border:1px solid rgba(46,204,138,0.2); border-radius:8px; color:#2ecc8a; font-size:13px; line-height:1.5;">
-<strong>Recommendation:</strong> Select the <strong>${taxRes.recommended}</strong>.<br/>
-You will save <strong>₹${fmtNum(taxRes.savings)}</strong> annually with this regime.
-</div>
-`;
+    <div style="margin-top:16px; padding:12px 14px; background:rgba(46,204,138,0.08); border:1px solid rgba(46,204,138,0.2); border-radius:8px; color:#2ecc8a; font-size:13px; line-height:1.5;">
+    <strong>Recommendation:</strong> Select the <strong>${taxRes.recommended}</strong>.<br/>
+    You will save <strong>₹${fmtNum(taxRes.savings)}</strong> annually with this regime.
+    </div>
+    `;
+
     document.getElementById('taxComparisonResult').innerHTML = tableHtml;
 
     showResult('taxResult', `
-<div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">Tax Payable (${taxRes.recommended})</div>
-<div class="result-big" style="color:#2ecc8a;">₹${fmtNum(taxRes.recommended === "New Regime" ? taxRes.new_regime.total_tax : taxRes.old_regime.total_tax)}</div>
-<div style="font-size:12px;color:var(--muted);margin-top:4px">Annual Savings: ₹${fmtNum(taxRes.savings)}</div>
-`);
+    <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:0.06em">Tax Payable (${taxRes.recommended})</div>
+    <div class="result-big" style="color:#2ecc8a;">₹${fmtNum(taxRes.recommended === "New Regime" ? taxRes.new_regime.total_tax : taxRes.old_regime.total_tax)}</div>
+    <div style="font-size:12px;color:var(--muted);margin-top:4px">Annual Savings: ₹${fmtNum(taxRes.savings)}</div>
+    `);
     }
-} catch (e) {
-    showResult('taxResult', '⚠ Could not reach server.');
-}
-setLoading('taxBtn', false);
+    } catch (e) {
+        showResult('taxResult', '⚠ Could not reach server.');
+    }
+    setLoading('taxBtn', false);
 }
 
 /* ══════════════════════════════════════════════
     PDF → POST /upload  (multipart)
 ══════════════════════════════════════════════ */
 async function uploadPDF() {
-const file = document.getElementById('pdfFile').files[0];
-if (!file) { showResult('pdfResult', '⚠ Please select a PDF file.'); return; }
+    const file = document.getElementById('pdfFile').files[0];
+    if (!file) { showResult('pdfResult', '⚠ Please select a PDF file.'); return; }
 
-const form = new FormData();
-form.append('file', file);
+    const form = new FormData();
+    form.append('file', file);
 
-setLoading('pdfBtn', true);
-try {
-    const data = await apiFetch('/upload', form, true);
-    if (data.error) {
-    showResult('pdfResult', `⚠ ${data.error}`);
-    } else {
-    // Parse structured document data
-    if (data.data && typeof data.data === 'object') {
-        const docData = data.data;
-        const docType = docData.document_type || "Unknown Document";
-        const emp = docData.employer_organization || "N/A";
-        const gross = docData.gross_income ? "₹" + fmtNum(docData.gross_income) : "N/A";
-        const tds = docData.tax_deducted_tds ? "₹" + fmtNum(docData.tax_deducted_tds) : "N/A";
-        const score = docData.confidence_score ? (docData.confidence_score * 100).toFixed(0) + "%" : "N/A";
-        const summary = docData.summary_findings || "No summary available.";
-
-        let deductionsHtml = "";
-        if (docData.allowances_deductions && Object.keys(docData.allowances_deductions).length > 0) {
-        deductionsHtml = Object.entries(docData.allowances_deductions)
-            .map(([k, v]) => `<div style="display:flex; justify-content:space-between"><span>${k}:</span> <strong>₹${fmtNum(v)}</strong></div>`)
-            .join("");
+    setLoading('pdfBtn', true);
+    try {
+        const data = await apiFetch('/upload', form, true);
+        if (data.error) {
+        showResult('pdfResult', `⚠ ${data.error}`);
         } else {
-        deductionsHtml = "None detected";
-        }
+        // Parse structured document data
+        if (data.data && typeof data.data === 'object') {
+            const docData = data.data;
+            const docType = docData.document_type || "Unknown Document";
+            const emp = docData.employer_organization || "N/A";
+            const gross = docData.gross_income ? "₹" + fmtNum(docData.gross_income) : "N/A";
+            const tds = docData.tax_deducted_tds ? "₹" + fmtNum(docData.tax_deducted_tds) : "N/A";
+            const score = docData.confidence_score ? (docData.confidence_score * 100).toFixed(0) + "%" : "N/A";
+            const summary = docData.summary_findings || "No summary available.";
+
+            let deductionsHtml = "";
+            if (docData.allowances_deductions && Object.keys(docData.allowances_deductions).length > 0) {
+            deductionsHtml = Object.entries(docData.allowances_deductions)
+                .map(([k, v]) => `<div style="display:flex; justify-content:space-between"><span>${k}:</span> <strong>₹${fmtNum(v)}</strong></div>`)
+                .join("");
+            } else {
+            deductionsHtml = "None detected";
+            }
 
         let html = `
-<div style="font-size:13px; font-weight:700; color:var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 10px;">
-Parsed: ${docType} (Confidence: ${score})
-</div>
-<div style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
-<div style="display:flex; justify-content:space-between;"><span>Issuer / Employer:</span> <strong>${emp}</strong></div>
-<div style="display:flex; justify-content:space-between;"><span>Gross Income:</span> <strong>${gross}</strong></div>
-<div style="display:flex; justify-content:space-between;"><span>TDS (Tax Deducted):</span> <strong>${tds}</strong></div>
-<div style="margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px;">
-<span style="font-size:10px; color:var(--muted); text-transform:uppercase;">Deductions & Allowances:</span>
-<div style="margin-top:4px; display:flex; flex-direction:column; gap:4px;">
-${deductionsHtml}
-</div>
-</div>
-<div style="margin-top:6px; font-size:11px; color:var(--teal); font-style:italic; background:rgba(20,200,191,0.05); padding:8px; border-radius:6px; line-height:1.4;">
-💡 ${summary}
-</div>
-</div>
-`;
+        <div style="font-size:13px; font-weight:700; color:var(--gold); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-bottom: 10px;">
+        Parsed: ${docType} (Confidence: ${score})
+        </div>
+        <div style="display:flex; flex-direction:column; gap:8px; font-size:12px;">
+        <div style="display:flex; justify-content:space-between;"><span>Issuer / Employer:</span> <strong>${emp}</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span>Gross Income:</span> <strong>${gross}</strong></div>
+        <div style="display:flex; justify-content:space-between;"><span>TDS (Tax Deducted):</span> <strong>${tds}</strong></div>
+        <div style="margin-top: 6px; border-top: 1px solid var(--border); padding-top: 6px;">
+        <span style="font-size:10px; color:var(--muted); text-transform:uppercase;">Deductions & Allowances:</span>
+        <div style="margin-top:4px; display:flex; flex-direction:column; gap:4px;">
+        ${deductionsHtml}
+        </div>
+        </div>
+        <div style="margin-top:6px; font-size:11px; color:var(--teal); font-style:italic; background:rgba(20,200,191,0.05); padding:8px; border-radius:6px; line-height:1.4;">
+        💡 ${summary}
+        </div>
+        </div>
+        `;
+
         showResult('pdfResult', html);
-    } else {
-        const content = data.data || data.text || JSON.stringify(data);
-        showResult('pdfResult', `<pre style="white-space:pre-wrap;font-family:'JetBrains Mono',monospace;font-size:12px">${content}</pre>`);
+        } else {
+            const content = data.data || data.text || JSON.stringify(data);
+            showResult('pdfResult', `<pre style="white-space:pre-wrap;font-family:'JetBrains Mono',monospace;font-size:12px">${content}</pre>`);
+        }
+        }
+    } catch (e) {
+        showResult('pdfResult', '⚠ Could not reach server.');
     }
-    }
-} catch (e) {
-    showResult('pdfResult', '⚠ Could not reach server.');
-}
-setLoading('pdfBtn', false);
+    setLoading('pdfBtn', false);
 }
 
 /* ══════════════════════════════════════════════
     MULTI AGENT → POST /agent
 ══════════════════════════════════════════════ */
 async function runAgent() {
-const query = document.getElementById('agentQuery').value.trim();
-if (!query) { showResult('agentResult', '⚠ Enter a query.'); return; }
+    const query = document.getElementById('agentQuery').value.trim();
+    if (!query) { showResult('agentResult', '⚠ Enter a query.'); return; }
 
-setLoading('agentBtn', true);
-try {
-    const data = await apiFetch('/agent', { query });
-    if (data.error) {
-    showResult('agentResult', `⚠ ${data.error}`);
-    } else {
-    const resp = data.response || JSON.stringify(data);
-    showResult('agentResult', `<div style="white-space:pre-wrap;font-size:13px;line-height:1.7">${resp}</div>`);
+    setLoading('agentBtn', true);
+    try {
+        const data = await apiFetch('/agent', { query });
+        if (data.error) {
+        showResult('agentResult', `⚠ ${data.error}`);
+        } else {
+        const resp = data.response || JSON.stringify(data);
+        showResult('agentResult', `<div style="white-space:pre-wrap;font-size:13px;line-height:1.7">${resp}</div>`);
+        }
+    } catch (e) {
+        showResult('agentResult', '⚠ Could not reach server.');
     }
-} catch (e) {
-    showResult('agentResult', '⚠ Could not reach server.');
-}
-setLoading('agentBtn', false);
+    setLoading('agentBtn', false);
 }
 
 /* ══════════════════════════════════════════════
     SIP SLIDER (dashboard)
 ══════════════════════════════════════════════ */
 function updateSIP() {
-const m = +document.getElementById('sipAmt').value;
-const y = +document.getElementById('sipYrs').value;
-const r = +document.getElementById('sipRt').value / 100 / 12;
-const n = y * 12;
-const fv = m * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
+    const m = +document.getElementById('sipAmt').value;
+    const y = +document.getElementById('sipYrs').value;
+    const r = +document.getElementById('sipRt').value / 100 / 12;
 
-document.getElementById('sipAmtLbl').textContent = fmtNum(m);
-document.getElementById('sipYrLbl').textContent = y;
-document.getElementById('sipRtLbl').textContent = document.getElementById('sipRt').value;
-document.getElementById('sipOut').textContent = fv >= 1e7
-    ? '₹' + (fv / 1e7).toFixed(2) + 'Cr'
-    : '₹' + (fv / 1e5).toFixed(1) + 'L';
+    if (!m || !y || !r) return;
+
+    const n = y * 12;
+    const fv = m * ((Math.pow(1 + r, n) - 1) / r) * (1 + r);
+
+    document.getElementById('sipAmtLbl').textContent = fmtNum(m);
+    document.getElementById('sipYrLbl').textContent = y;
+    document.getElementById('sipRtLbl').textContent = document.getElementById('sipRt').value;
+    document.getElementById('sipOut').textContent = fv >= 1e7
+        ? '₹' + (fv / 1e7).toFixed(2) + 'Cr'
+        : '₹' + (fv / 1e5).toFixed(1) + 'L';
 }
-
-updateSIP();
-
 
 /* ══════════════════════════════════════════════
 EXPENSE TRACKER
 ══════════════════════════════════════════════ */
-document.getElementById("expenseForm").addEventListener("submit", async function (e) {
-e.preventDefault();
+const expenseForm = document.getElementById("expenseForm");
 
-const category = document.getElementById("category").value;
-const amount = document.getElementById("amount").value;
-const date = document.getElementById("date").value;
+if (expenseForm) {
+    expenseForm.addEventListener("submit", async function (e) {
+        e.preventDefault();
 
-console.log(category, amount, date);
+        const category = document.getElementById("category").value;
+        const amount = document.getElementById("amount").value;
+        const date = document.getElementById("date").value;
 
-if (!category || !amount || !date) {
-alert("Please fill all fields");
-return;
+        console.log(category, amount, date);
+
+    if (!category || !amount || !date) {
+    alert("Please fill all fields");
+    return;
+    }
+
+    const expense = {
+        category: category,
+        amount: parseFloat(amount),
+        date: date
+    };
+
+    console.log("Sending Expense:", expense);
+
+    try {
+        const response = await fetch("/add_expense", {
+        method: "POST",
+        headers: {
+        "Content-Type": "application/json"
+    },
+    body: JSON.stringify(expense)
+    });
+
+    const data = await response.json();
+    console.log(data);
+
+    if (data.status === "success") {
+        document.getElementById("expenseForm").reset();
+        loadExpenses();
+    }
+    } catch (error) {
+    console.error(error);
+    alert("Error adding expense");
+    }
+    });
 }
-
-const expense = {
-category: category,
-amount: parseFloat(amount),
-date: date
-};
-
-console.log("Sending Expense:", expense);
-
-try {
-const response = await fetch("/add_expense", {
-method: "POST",
-headers: {
-"Content-Type": "application/json"
-},
-body: JSON.stringify(expense)
-});
-
-const data = await response.json();
-console.log(data);
-
-if (data.status === "success") {
-document.getElementById("expenseForm").reset();
-loadExpenses();
-}
-} catch (error) {
-console.error(error);
-alert("Error adding expense");
-}
-});
-
 
 async function loadExpenses() {
 try {
