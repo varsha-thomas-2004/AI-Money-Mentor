@@ -8,6 +8,27 @@ btn.style.display = 'none';
 }
 });
 
+window.addEventListener("DOMContentLoaded", () => {
+    initPortfolioChart();
+
+    const overlay = document.querySelector('.menu-overlay');
+    if (overlay) {
+        overlay.addEventListener('click', () => {
+            const sidebar = document.querySelector('.sidebar');
+            if (sidebar) sidebar.classList.remove('open');
+            overlay.classList.remove('active');
+        });
+    }
+
+    const savedTheme = localStorage.getItem("theme");
+    const btn = document.getElementById("themeToggle");
+
+    if (savedTheme === "light" && btn) {
+        document.body.classList.add("light-theme");
+        btn.innerHTML = "🌙 Dark Mode";
+    }
+});
+
 /* ══════════════════════════════════════════════
 GLOBAL CHART INSTANCES & HELPERS
 ══════════════════════════════════════════════ */
@@ -42,10 +63,6 @@ portfolioChartInstance = new Chart(ctx, {
 });
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-initPortfolioChart();
-});
-
 /* ── NAVIGATION ──────────────────────────────── */
 function toggleMobileMenu() {
 const sidebar = document.querySelector('.sidebar');
@@ -57,21 +74,31 @@ if (sidebar && overlay) {
 }
 
 function showPage(name, e) {
-document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
-document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.querySelectorAll('.page')
+        .forEach(p => p.classList.remove('active'));
 
-const targetPage = document.getElementById(name);
-if (targetPage) targetPage.classList.add('active');
+    document.querySelectorAll('.nav-item')
+        .forEach(n => n.classList.remove('active'));
 
-document.querySelector(`.nav-item[data-page="${name}"]`)?.classList.add('active');
+    const targetPage = document.getElementById(name);
+    if (targetPage) targetPage.classList.add('active');
 
-// Automatically close drawer menu on mobile
-const sidebar = document.querySelector('.sidebar');
-const overlay = document.querySelector('.menu-overlay');
-if (sidebar && sidebar.classList.contains('open')) {
-    sidebar.classList.remove('open');
-    overlay.classList.remove('active');
-}
+    document
+        .querySelector(`.nav-item[data-page="${name}"]`)
+        ?.classList.add('active');
+
+    // Automatically close drawer menu on mobile
+    const sidebar = document.querySelector('.sidebar');
+    const overlay = document.querySelector('.menu-overlay');
+
+    if (sidebar && sidebar.classList.contains('open')) {
+        sidebar.classList.remove('open');
+        overlay.classList.remove('active');
+    }
+
+    if (name === 'networth') {
+        loadNetWorth();
+    }
 }
 
 /* ══════════════════════════════════════════════
@@ -83,16 +110,6 @@ el.addEventListener('click', function (e) {
 });
 });
 
-document.addEventListener('DOMContentLoaded', () => {
-const overlay = document.querySelector('.menu-overlay');
-if (overlay) {
-    overlay.addEventListener('click', () => {
-    const sidebar = document.querySelector('.sidebar');
-    if (sidebar) sidebar.classList.remove('open');
-    overlay.classList.remove('active');
-    });
-}
-});
 
 /* ══════════════════════════════════════════════
     HELPERS
@@ -1102,12 +1119,6 @@ Add Savings
 });
 }
 
-// Update loadNetWorth when navigating to the page
-const originalShowPage = showPage;
-showPage = function (name, e) {
-originalShowPage(name, e);
-if (name === 'networth') loadNetWorth();
-};
 function toggleTheme() {
 document.body.classList.toggle("light-theme");
 const btn = document.getElementById("themeToggle");
@@ -1119,11 +1130,4 @@ if(document.body.classList.contains("light-theme")) {
     btn.innerHTML = "☀️ Light Mode";
 }
 }
-window.addEventListener("DOMContentLoaded", () => {
-const savedTheme = localStorage.getItem("theme");
-const btn = document.getElementById("themeToggle");
-if(savedTheme === "light") {
-    document.body.classList.add("light-theme");
-    btn.innerHTML = "🌙 Dark Mode";
-}
-});
+
