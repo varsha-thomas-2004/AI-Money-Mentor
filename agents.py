@@ -1,6 +1,11 @@
 from dotenv import load_dotenv
 import os
 from groq import Groq
+import os
+from dotenv import load_dotenv
+
+# Load environment variables
+load_dotenv()
 
 # Initialize Groq client
 load_dotenv()

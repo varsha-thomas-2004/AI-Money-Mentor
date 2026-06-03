@@ -12,9 +12,20 @@
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>  <!-- For Markdown parsing in AI responses -->
   <script src="https://cdn.jsdelivr.net/npm/dompurify@3.0.8/dist/purify.min.js"></script> <!-- For sanitizing AI responses -->
   <script src="{{ url_for('static', filename='scripts/script.js') }}" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
 </head>
 
 <body>
+
+  <!-- Menu Overlay for Mobile Drawer -->
+  <div class="menu-overlay"></div>
+
+  <!-- Mobile Top Navigation Header -->
+  <div class="mobile-header">
+    <button class="menu-toggle-btn" onclick="toggleMobileMenu()">☰</button>
+    <div class="mobile-logo">₹ Money Mentor</div>
+  </div>
 
   <!-- ══════════ SIDEBAR ══════════ -->
   <div class="sidebar">
@@ -28,6 +39,8 @@
     <div class="nav-item" data-page="tax"><span class="icon">💸</span> Tax Planner</div>
     <div class="nav-item" data-page="pdf"><span class="icon">📄</span> PDF Parser</div>
     <div class="nav-item" data-page="agent"><span class="icon">🧠</span> Multi Agent</div>
+    <div class="nav-item" data-page="expense"><span class="icon">💲</span>Expense Track</div>
+    <div class="nav-item" data-page="networth"><span class="icon">💎</span> Net Worth</div>
   </div>
 
   <!-- ══════════ MAIN ══════════ -->
@@ -36,6 +49,16 @@
     <!-- ── DASHBOARD ─────────────── -->
     <div id="dashboard" class="page active">
       <div class="page-title">Smart <span>Dashboard</span></div>
+      <div class="dashboard-header">
+        <div>
+          <h2>AI Financial Advisor</h2>
+          <p>Get fast recommendations for investments, SIP planning, tax savings and portfolio health in one place.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-gold" onclick="showPage('score', event)">Start Planning</button>
+          <button class="btn btn-ghost" onclick="showPage('chat', event)">Review Reports</button>
+        </div>
+      </div>
 
       <!-- STATS -->
       <div class="stats-row">
@@ -67,18 +90,23 @@
         <!-- AI CHAT PANEL -->
         <div class="card">
           <div class="card-title">🤖 AI Financial Advisor</div>
-          <div class="chat-messages" id="dashChat"></div>
+          <div class="chat-messages" id="dashChat">
+            <div class="chat-welcome" id="chatWelcome">
+              <div class="chat-welcome-icon">💬</div>
+              <h3>Hi! I'm your AI Advisor</h3>
+              <p>Ask me anything about investments, taxes, SIPs, portfolio strategy, and more.</p>
+              <div class="chat-features">
+                <div class="chat-feature-item" onclick="dashQuick('Portfolio advice')">📊 Portfolio</div>
+                <div class="chat-feature-item" onclick="dashQuick('Tax planning tips')">💸 Taxes</div>
+                <div class="chat-feature-item" onclick="dashQuick('SIP strategy')">📈 SIP Plan</div>
+                <div class="chat-feature-item" onclick="dashQuick('Risk assessment')">⚠️ Risk</div>
+              </div>
+            </div>
+          </div>
           <div class="chat-input-row">
             <input type="text" id="dashMsg" placeholder="Ask anything about your finances…"
               onkeypress="if(event.key==='Enter') dashSend()">
             <button class="btn btn-gold" onclick="dashSend()" id="dashBtn">➤</button>
-          </div>
-          <div class="quick-btns">
-            <button class="btn btn-ghost" onclick="dashQuick('Should I rebalance my portfolio now?')">📊
-              Rebalance</button>
-            <button class="btn btn-ghost" onclick="dashQuick('Give me tax saving tips for FY 2024-25')">💸 Tax
-              Tips</button>
-            <button class="btn btn-ghost" onclick="dashQuick('Best SIP strategy for ₹10,000/month?')">📈 SIP</button>
           </div>
         </div>
 
@@ -102,30 +130,26 @@
           </div>
 
           <div class="card">
-            <div class="card-title">📊 Portfolio Allocation</div>
-            <div class="alloc-row">
-              <div class="alloc-label"><span>Equity</span><span>40%</span></div>
-              <div class="alloc-track">
-                <div class="alloc-fill" style="width:40%;background:#d4a843"></div>
-              </div>
+            <div class="card-title">
+              <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.21 15.89A10 10 0 1 1 8 2.83M22 12A10 10 0 0 0 12 2v10z" />
+              </svg>
+              <span>Portfolio Allocation</span>
             </div>
-            <div class="alloc-row">
-              <div class="alloc-label"><span>ELSS</span><span>27%</span></div>
-              <div class="alloc-track">
-                <div class="alloc-fill" style="width:27%;background:#14c8bf"></div>
-              </div>
+            <div
+              style="position: relative; height: 160px; margin-bottom: 15px; display: flex; justify-content: center;">
+              <canvas id="portfolioChart"></canvas>
             </div>
-            <div class="alloc-row">
-              <div class="alloc-label"><span>Debt</span><span>18%</span></div>
-              <div class="alloc-track">
-                <div class="alloc-fill" style="width:18%;background:#5a6a82"></div>
-              </div>
-            </div>
-            <div class="alloc-row">
-              <div class="alloc-label"><span>Insurance</span><span>15%</span></div>
-              <div class="alloc-track">
-                <div class="alloc-fill" style="width:15%;background:#2ecc8a"></div>
-              </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11px; margin-top: 10px;">
+              <div style="display:flex; align-items:center; gap:6px;"><span
+                  style="width:8px;height:8px;border-radius:50%;background:#d4a843"></span> Equity (40%)</div>
+              <div style="display:flex; align-items:center; gap:6px;"><span
+                  style="width:8px;height:8px;border-radius:50%;background:#14c8bf"></span> ELSS (27%)</div>
+              <div style="display:flex; align-items:center; gap:6px;"><span
+                  style="width:8px;height:8px;border-radius:50%;background:#5a6a82"></span> Debt (18%)</div>
+              <div style="display:flex; align-items:center; gap:6px;"><span
+                  style="width:8px;height:8px;border-radius:50%;background:#2ecc8a"></span> Insurance (15%)</div>
             </div>
           </div>
 
@@ -179,8 +203,20 @@
     <!-- ── AI CHAT PAGE ─────────────── -->
     <div id="chat" class="page">
       <div class="page-title">🤖 AI <span>Chat</span></div>
-      <div class="card" style="flex:1">
-        <div class="chat-messages" id="chatMessages" style="height:420px"></div>
+      <div class="card" style="max-width:900px;margin:0 auto;flex:1;width:100%">
+        <div class="chat-messages" id="chatMessages" style="height:420px">
+          <div class="chat-welcome" id="chatPageWelcome">
+            <div class="chat-welcome-icon">🎯</div>
+            <h3>Financial Guidance at Your Fingertips</h3>
+            <p>Ask questions about investments, tax planning, portfolio strategy, SIPs, risk assessment, or any financial topic.</p>
+            <div class="chat-features">
+              <div class="chat-feature-item" onclick="chatQuick('How should I diversify my portfolio?')">📊 Portfolio</div>
+              <div class="chat-feature-item" onclick="chatQuick('Best tax saving strategies for 2024-25')">💸 Tax Strategy</div>
+              <div class="chat-feature-item" onclick="chatQuick('Should I invest in mutual funds or stocks?')">📈 Investments</div>
+              <div class="chat-feature-item" onclick="chatQuick('How much emergency fund do I need?')">🛡️ Emergency Fund</div>
+            </div>
+          </div>
+        </div>
         <div class="chat-input-row">
           <input type="text" id="chatInput" placeholder="Ask anything financial…"
             onkeypress="if(event.key==='Enter') chatSend()">
@@ -191,6 +227,28 @@
 
     <!-- ── MONEY SCORE ─────────────── -->
     <div id="score" class="page">
+      <div class="page-title">Money <span>Score</span></div>
+      <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; align-items: start; max-width: 900px;">
+        <div class="card">
+          <div class="card-title">Enter your financial details</div>
+          <div class="form-grid">
+            <div><label>Monthly Income (₹)</label><input type="number" id="s_income" placeholder="e.g. 80000"></div>
+            <div><label>Monthly Expenses (₹)</label><input type="number" id="s_expenses" placeholder="e.g. 40000"></div>
+            <div><label>Monthly Savings (₹)</label><input type="number" id="s_savings" placeholder="e.g. 20000"></div>
+            <div><label>Investments (₹)</label><input type="number" id="s_invest" placeholder="e.g. 500000"></div>
+            <div><label>Total Debt (₹)</label><input type="number" id="s_debt" placeholder="e.g. 100000"></div>
+            <div><label>Emergency Fund (₹)</label><input type="number" id="s_emergency" placeholder="e.g. 240000"></div>
+          </div>
+          <button class="btn btn-gold" style="margin-top:16px;width:100%" onclick="calcScore()" id="scoreBtn">Calculate
+            Money Score</button>
+          <div id="scoreResult" class="result-box"></div>
+        </div>
+        <div class="card" style="min-height: 380px;">
+          <div class="card-title">Financial Health Breakdown</div>
+          <div style="position: relative; height: 320px; display: flex; justify-content: center; align-items: center;">
+            <canvas id="scoreChart"></canvas>
+          </div>
+    <div id="score" class="page center-page">
       <div class="page-title">💰 Money <span>Score</span></div>
       <div class="card" style="max-width:600px">
         <div class="card-title">Enter your financial details</div>
@@ -202,15 +260,45 @@
           <div><label>Total Debt (₹)</label><input type="number" id="s_debt" placeholder="e.g. 100000"></div>
           <div><label>Emergency Fund (months)</label><input type="number" id="s_emergency" placeholder="e.g. 6"></div>
         </div>
-        <button class="btn btn-gold" style="margin-top:16px;width:100%" onclick="calcScore()" id="scoreBtn">Calculate
-          Money Score</button>
-
-        <div id="scoreResult" class="result-box"></div>
       </div>
     </div>
 
     <!-- ── SIP CALCULATOR ─────────────── -->
     <div id="sip" class="page">
+      <div class="page-title">SIP <span>Calculator</span></div>
+      <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; align-items: start; max-width: 900px;">
+        <div class="card">
+          <div class="card-title">SIP Projection</div>
+          <label>Monthly Investment (₹)</label>
+          <input type="number" id="sip_monthly" placeholder="e.g. 10000">
+          <label>Annual Return Rate (%)</label>
+          <input type="number" id="sip_rate" placeholder="e.g. 12">
+          <label>Investment Period (Years)</label>
+          <input type="number" id="sip_years" placeholder="e.g. 10">
+          <button class="btn btn-gold" style="margin-top:16px;width:100%" onclick="calcSIP()"
+            id="sipBtn">Calculate</button>
+          <div id="sipResult" class="result-box"></div>
+        </div>
+        <div class="card" style="min-height: 380px;">
+          <div class="card-title">Wealth Growth Curve</div>
+          <div style="position: relative; height: 320px;">
+            <canvas id="sipChart"></canvas>
+          </div>
+        </div>
+        <div class="page-title">📈 SIP <span>Calculator</span></div>
+        <div class="card" style="max-width:480px">
+          <div class="card-title">SIP Projection</div>
+          <label>Monthly Investment (₹)</label>
+          <input type="number" id="sip_monthly" placeholder="e.g. 10000">
+          <label>Annual Return Rate (%)</label>
+          <input type="number" id="sip_rate" placeholder="e.g. 12">
+          <label>Investment Period (Years)</label>
+          <input type="number" id="sip_years" placeholder="e.g. 10">
+          <button class="btn btn-gold" style="margin-top:16px;width:100%" onclick="calcSIP()"
+            id="sipBtn">Calculate</button>
+          <div id="sipResult" class="result-box"></div>
+        </div>
+    <div id="sip" class="page center-page">
       <div class="page-title">📈 SIP <span>Calculator</span></div>
       <div class="card" style="max-width:480px">
         <div class="card-title">SIP Projection</div>
@@ -228,6 +316,23 @@
 
     <!-- ── STOCK CHECK ─────────────── -->
     <div id="stock" class="page">
+      <div class="page-title">Stock <span>Checker</span></div>
+      <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 20px; align-items: start; max-width: 900px;">
+        <div class="card">
+          <div class="card-title">Live Stock Price (NSE/Global)</div>
+          <label>Stock Symbol</label>
+          <input type="text" id="stockSym" placeholder="e.g. TCS, RELIANCE, AAPL">
+          <button class="btn btn-gold" style="margin-top:16px;width:100%" onclick="checkStock()" id="stockBtn">Get
+            Price</button>
+          <div id="stockResult" class="result-box"></div>
+        </div>
+        <div class="card" style="min-height: 380px;">
+          <div class="card-title">30-Day Historical Trend</div>
+          <div style="position: relative; height: 320px;">
+            <canvas id="stockChart"></canvas>
+          </div>
+        </div>
+    <div id="stock" class="page center-page">
       <div class="page-title">📊 Stock <span>Checker</span></div>
       <div class="card" style="max-width:480px">
         <div class="card-title">Live Stock Price (NSE)</div>
@@ -241,6 +346,21 @@
 
     <!-- ── TAX PLANNER ─────────────── -->
     <div id="tax" class="page">
+      <div class="page-title">Tax <span>Planner</span></div>
+      <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 20px; align-items: start; max-width: 950px;">
+        <div class="card">
+          <div class="card-title">Income Tax Calculator</div>
+          <label>Gross Annual Income (₹)</label>
+          <input type="number" id="taxIncome" placeholder="e.g. 1200000">
+          <button class="btn btn-gold" style="margin-top:16px;width:100%" onclick="calcTax()" id="taxBtn">Calculate
+            Tax</button>
+          <div id="taxResult" class="result-box"></div>
+        </div>
+        <div class="card" id="taxComparisonCard" style="display:none; min-height: 280px;">
+          <div class="card-title">Regime Comparison (Old vs. New)</div>
+          <div id="taxComparisonResult"></div>
+        </div>
+    <div id="tax" class="page center-page">
       <div class="page-title">💸 Tax <span>Planner</span></div>
       <div class="card" style="max-width:480px">
         <div class="card-title">Income Tax Calculator (New Regime)</div>
@@ -253,7 +373,7 @@
     </div>
 
     <!-- ── PDF PARSER ─────────────── -->
-    <div id="pdf" class="page">
+    <div id="pdf" class="page center-page">
       <div class="page-title">📄 PDF <span>Parser</span></div>
       <div class="card" style="max-width:480px">
         <div class="card-title">Upload Financial Document</div>
@@ -266,7 +386,7 @@
     </div>
 
     <!-- ── MULTI AGENT ─────────────── -->
-    <div id="agent" class="page">
+    <div id="agent" class="page center-page">
       <div class="page-title">🧠 Multi <span>Agent</span></div>
       <div class="card" style="max-width:600px">
         <div class="card-title">Orchestrated Agent Query</div>
@@ -279,6 +399,123 @@
         <div id="agentResult" class="result-box"></div>
       </div>
     </div>
+
+    <!---------- EXPENSE TRACK------------------->
+    <div id="expense" class="page">
+      <div class="page-title">💲 Expense Track and Insights</div>
+      <form id="expenseForm">
+        <select id="category" required>
+          <option value="">Select Category</option>
+          <option value="Food">Food</option>
+          <option value="Rent">Rent</option>
+          <option value="Travel">Travel</option>
+          <option value="Shopping">Shopping</option>
+          <option value="Other">Other</option>
+        </select>
+        <input type="number" id="amount" placeholder="Amount (₹)" required>
+        <input type="date" id="date" required>
+        <button type="submit">Add Expense</button>
+      </form>
+
+      <div class="cards">
+        <div class="card" id="totalCard">
+          <h2>Total Spend</h2>
+        </div>
+        <div class="card" id="avgCard">
+          <h2>Average Expense</h2>
+        </div>
+      </div>
+
+      <h2>Expense History</h2>
+      <table id="expenseTable" style="width: 90%; margin: 20px; border-collapse: collapse; text-align: center;">
+        <thead>
+          <tr>
+            <th style="text-align: center; padding: 10px; border-bottom: 1px solid #333;">Date</th>
+            <th style="text-align: center; padding: 10px; border-bottom: 1px solid #333;">Category</th>
+            <th style="text-align: center; padding: 10px; border-bottom: 1px solid #333;">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="expenseTableBody"></tbody>
+      </table>
+
+      <div class="cards" id="categoryCards"></div>
+
+
+      <div class="glass-container">
+        <h2>AI-Money Mentor's Insights</h2>
+        <br>
+        <div id="insights">
+          <div class="gold-loader"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NET WORTH TRACKER ────────────────────── -->
+    <div id="networth" class="page">
+      <div class="page-title">💎 Net <span>Worth Tracker</span></div>
+
+      <div class="stats-row" style="margin-bottom: 20px;">
+        <div class="stat-card">
+          <div class="stat-label">Total Assets</div>
+          <div class="stat-val" id="nwAssets">₹0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Total Liabilities</div>
+          <div class="stat-val" id="nwLiabilities" style="color: var(--red);">₹0</div>
+        </div>
+        <div class="stat-card"
+          style="grid-column: span 2; background: rgba(212, 168, 67, 0.1); border-color: var(--gold);">
+          <div class="stat-label" style="color: var(--gold);">Current Net Worth</div>
+          <div class="stat-val" id="nwTotal" style="font-size: 32px;">₹0</div>
+        </div>
+      </div>
+
+      <div class="dash-grid">
+        <!-- ASSETS -->
+        <div class="card">
+          <div class="card-title">Assets (What you own)</div>
+          <div class="chat-input-row" style="margin-bottom: 15px;">
+            <input type="text" id="assetName" placeholder="Asset name (e.g. HDFC Savings)">
+            <input type="number" id="assetAmt" placeholder="Amount (₹)">
+            <button class="btn btn-gold" onclick="addNWItem('asset')">Add</button>
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: var(--text);">
+            <thead style="color: var(--muted); text-align: left; border-bottom: 1px solid var(--border);">
+              <tr>
+                <th style="padding: 8px;">Asset</th>
+                <th style="padding: 8px; text-align: right;">Value</th>
+                <th style="padding: 8px; text-align: center;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="assetList"></tbody>
+          </table>
+        </div>
+
+        <!-- LIABILITIES -->
+        <div class="card">
+          <div class="card-title">Liabilities (What you owe)</div>
+          <div class="chat-input-row" style="margin-bottom: 15px;">
+            <input type="text" id="liabName" placeholder="Liability name (e.g. Home Loan)">
+            <input type="number" id="liabAmt" placeholder="Amount (₹)">
+            <button class="btn btn-gold" onclick="addNWItem('liability')">Add</button>
+          </div>
+          <table style="width: 100%; border-collapse: collapse; font-size: 13px; color: var(--text);">
+            <thead style="color: var(--muted); text-align: left; border-bottom: 1px solid var(--border);">
+              <tr>
+                <th style="padding: 8px;">Liability</th>
+                <th style="padding: 8px; text-align: right;">Amount</th>
+                <th style="padding: 8px; text-align: center;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="liabList"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="expenseChart"></canvas>
+
+
 
   </div><!-- /main -->
 
